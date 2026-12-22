@@ -1,8 +1,10 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { Engine } from "./engine";
 import Roll from "./components/Roll";
 import Inventory from "./components/Inventory";
 import Reactor from "./components/Reactor";
+
+const AUTO_ROLL_INTERVAL_MS = 500;
 
 export default function App() {
   const engineRef = useRef(new Engine());
@@ -13,13 +15,14 @@ export default function App() {
   });
   const [lastRollResult, setLastRollResult] = useState(null);
   const [currentPage, setCurrentPage] = useState("roll");
+  const [isAutoRolling, setIsAutoRolling] = useState(false);
   const rollSfx = useRef(new Audio("/sfxs/roll.mp3"));
 
-  function handleRoll() {
+  const handleRoll = useCallback(() => {
 
     // Play roll sfx
     rollSfx.current.currentTime = 0;
-    rollSfx.current.play();
+    rollSfx.current.play().catch(() => {});
 
     // Roll once, set and display the result
     const result = engineRef.current.roll();
@@ -30,6 +33,25 @@ export default function App() {
     });
     setLastRollResult(result);
 
+  }, []);
+
+  // Keep auto-rolling across pages while enabled
+  useEffect(() => {
+    if (!isAutoRolling) return;
+
+    const intervalId = setInterval(() => {
+      handleRoll();
+    }, AUTO_ROLL_INTERVAL_MS);
+
+    return () => clearInterval(intervalId);
+  }, [isAutoRolling, handleRoll]);
+
+  function toggleAutoRoll() {
+    const next = !isAutoRolling;
+    setIsAutoRolling(next);
+    if (next) {
+      handleRoll();
+    }
   }
 
   function handleCraft(added) {
@@ -46,15 +68,33 @@ export default function App() {
     <div className="min-h-svh flex flex-col justify-between items-center">
       
       {/* Stats Display */}
-      <header className="fixed top-0 left-0 right-0 bg-slate-900 p-4 border-b-2 border-slate-300 flex justify-center items-center gap-16">
+      <header className="fixed top-0 left-0 right-0 bg-slate-900 p-4 border-b-2 border-slate-300 flex justify-center items-center gap-4 sm:gap-12">
         <h1 className="hidden" aria-hidden="true">Periodic Roll</h1>
         <span className="bg-blue-600/40 border-b border-blue-200 min-w-16 px-2 py-1 font-semibold text-sm text-right">{ stats.rolls } Rolls</span>
         <span className="bg-yellow-600/40 border-b border-yellow-200 min-w-16 px-2 py-1 font-semibold text-sm text-right">{ stats.luck } Luck</span>
+        {isAutoRolling && (
+          <button
+            onClick={toggleAutoRoll}
+            title="Click to stop Auto Roll"
+            className="bg-emerald-600/40 border-b border-emerald-200 min-w-[6.5rem] px-2 py-1 font-semibold text-sm whitespace-nowrap flex items-center justify-center gap-1.5 hover:bg-emerald-600/55 active:bg-emerald-600/70 cursor-pointer"
+          >
+            <span className="shrink-0 w-2 h-2 rounded-full bg-emerald-300 animate-pulse" aria-hidden="true" />
+            <span>Auto{ currentPage !== "roll" && lastRollResult?.result ? `: ${lastRollResult.result}` : "" }</span>
+          </button>
+        )}
       </header>
 
       {/* Main Content */}
       <main className="w-full px-12 pt-24 pb-28 flex-1 flex flex-col">
-        {currentPage === "roll" && <Roll handleRoll={handleRoll} lastRollResult={lastRollResult} />}
+        {currentPage === "roll" && (
+          <Roll
+            handleRoll={handleRoll}
+            lastRollResult={lastRollResult}
+            rolls={stats.rolls}
+            isAutoRolling={isAutoRolling}
+            toggleAutoRoll={toggleAutoRoll}
+          />
+        )}
         {currentPage === "inventory" && <Inventory inventory={stats.inventory} />}
         {currentPage === "reactor" && <Reactor handleCraft={handleCraft} inventory={stats.inventory} />}
       </main>
