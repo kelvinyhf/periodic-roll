@@ -1,5 +1,30 @@
 import ELEMENTS from "./database";
 
+const LUCK_MILESTONES = [
+  [100, 5],
+  [1000, 25],
+  [10000, 100],
+  [100000, 250],
+  [1000000, 500]
+];
+
+function calculateLuckFromRolls(rolls) {
+  if (rolls <= 0) return 1;
+  if (rolls <= 100) return Math.round(1 + (rolls / 100) * 4);
+
+  for (let i = 0; i < LUCK_MILESTONES.length - 1; i++) {
+    const [r0, l0] = LUCK_MILESTONES[i];
+    const [r1, l1] = LUCK_MILESTONES[i + 1];
+    if (rolls <= r1) {
+      const t = (Math.log10(rolls) - Math.log10(r0)) / (Math.log10(r1) - Math.log10(r0));
+      return Math.round(l0 * Math.pow(l1 / l0, t));
+    }
+  }
+
+  // Continue scaling smoothly beyond 1M rolls using the 100k->1M exponent (log10(2))
+  return Math.round(500 * Math.pow(rolls / 1000000, Math.log10(2)));
+}
+
 export class Engine {
   constructor() {
     this.stats = {
@@ -10,16 +35,7 @@ export class Engine {
   }
 
   recalculateLuck() {
-    let totalLuck = 1;
-
-    for (const [symbol, count] of Object.entries(this.stats.inventory)) {
-      const item = ELEMENTS[symbol];
-      if (item && item.addLuck !== undefined) {
-        totalLuck += item.addLuck * count;
-      }
-    }
-
-    this.stats.luck = totalLuck;
+    this.stats.luck = calculateLuckFromRolls(this.stats.rolls);
   }
   
   roll() {
@@ -60,35 +76,6 @@ export class Engine {
       data: pickedElement,
     };
 
-  }
-
-  craft(elements) {
-    const elementOrder = Object.keys(ELEMENTS);
-    const compound = Object.entries(elements)
-      .filter(([, count]) => count > 0)
-      .sort(([a], [b]) => elementOrder.indexOf(a) - elementOrder.indexOf(b))
-      .map(([symbol, count]) => `${symbol}${count > 1 ? count : ""}`)
-      .join("");
-
-    const compoundData = ELEMENTS[compound];
-
-    if (compoundData && "addLuck" in compoundData) {
-
-      // Remove added elements
-      for (const [symbol, count] of Object.entries(elements)) {
-        this.stats.inventory[symbol] -= count;
-        if (this.stats.inventory[symbol] === 0) delete this.stats.inventory[symbol];
-      }
-
-      // Add the compound
-      if (!this.stats.inventory[compound]) this.stats.inventory[compound] = 0;
-      this.stats.inventory[compound]++;
-      this.recalculateLuck();
-
-      return compound;
-    }
-
-    return null;
   }
   
 }

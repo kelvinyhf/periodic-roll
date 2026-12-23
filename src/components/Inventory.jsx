@@ -10,21 +10,11 @@ const TIER_BORDER_CLASSES = {
 
 export default function Inventory({ inventory }) {
   const sortedEntries = Object.entries(inventory)
-    .filter(([symbol]) => Boolean(ELEMENTS[symbol]))
+    .filter(([symbol]) => ELEMENTS[symbol]?.chance !== undefined)
     .sort(([symbolA], [symbolB]) => {
       const a = ELEMENTS[symbolA];
       const b = ELEMENTS[symbolB];
-      const aIsElement = a.chance !== undefined;
-      const bIsElement = b.chance !== undefined;
-
-      if (aIsElement && bIsElement) {
-        if (b.chance !== a.chance) return b.chance - a.chance;
-      } else if (aIsElement !== bIsElement) {
-        return aIsElement ? -1 : 1;
-      } else if ((b.addLuck || 0) !== (a.addLuck || 0)) {
-        return (b.addLuck || 0) - (a.addLuck || 0);
-      }
-
+      if (b.chance !== a.chance) return b.chance - a.chance;
       return a.name.localeCompare(b.name);
     });
 
@@ -46,9 +36,7 @@ export default function Inventory({ inventory }) {
                 <span className="shrink-0">x{ count }</span>
               </div>
               <span className="text-sm text-slate-300">
-                { elementData.chance !== undefined
-                  ? `1 in ${elementData.chance.toLocaleString()}`
-                  : `+${elementData.addLuck} Luck` }
+                1 in { elementData.chance.toLocaleString() }
               </span>
             </li>
           );

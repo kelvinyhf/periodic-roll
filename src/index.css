@@ -57,37 +57,28 @@
   animation-fill-mode: forwards;
 }
 
-/* Rare Roll Full-Screen Animation (2.5s total) */
+/* Rare Roll Full-Screen Animation (2.25s total) */
 @keyframes rareRollOverlay {
   0% {
     background-color: #000000;
     opacity: 0;
     animation-timing-function: ease-in;
   }
-  10% {
+  11.11% {
     background-color: #000000;
     opacity: 1;
   }
-  60% {
+  66.67% {
     background-color: #000000;
-    opacity: 1;
-    animation-timing-function: ease-out;
-  }
-  90% {
-    background-color: #ffffff;
-    opacity: 1;
-  }
-  96% {
-    background-color: #ffffff;
     opacity: 1;
     animation-timing-function: ease-out;
   }
   100% {
     background-color: #ffffff;
-    opacity: 0;
+    opacity: 1;
   }
 }
 
 .animate-rare-roll {
-  animation: rareRollOverlay 2.5s linear forwards;
+  animation: rareRollOverlay 2.25s linear forwards;
 }

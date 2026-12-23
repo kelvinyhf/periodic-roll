@@ -2,11 +2,10 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { Engine } from "./engine";
 import Roll from "./components/Roll";
 import Inventory from "./components/Inventory";
-import Reactor from "./components/Reactor";
 
 const ROLL_COOLDOWN_MS = 500;
 const RARE_ROLL_THRESHOLD = 12000;
-const RARE_ANIM_DURATION_MS = 2500;
+const RARE_ANIM_DURATION_MS = 2250;
 
 export default function App() {
   const engineRef = useRef(new Engine());
@@ -104,17 +103,6 @@ export default function App() {
       handleRoll();
     }
   }
-
-  function handleCraft(added) {
-    if (isRareAnimatingRef.current) return null;
-    const craftedFormula = engineRef.current.craft(added);
-    setStats({
-      rolls: engineRef.current.stats.rolls,
-      luck: engineRef.current.stats.luck,
-      inventory: { ...engineRef.current.stats.inventory }
-    });
-    return craftedFormula;
-  }
   
   return (
     <div className="min-h-svh flex flex-col justify-between items-center">
@@ -150,7 +138,6 @@ export default function App() {
           />
         )}
         {currentPage === "inventory" && <Inventory inventory={stats.inventory} />}
-        {currentPage === "reactor" && <Reactor handleCraft={handleCraft} inventory={stats.inventory} />}
       </main>
 
       {/* Rare Roll Full-Screen Animation Overlay */}
@@ -169,9 +156,6 @@ export default function App() {
         </button>
         <button onClick={() => setCurrentPage("inventory")} className={`${currentPage === "inventory" && "font-semibold bg-slate-100/5"} px-4 py-1 border-b border-white hover:bg-slate-100/10 active:bg-slate-100/20`}>
           Inventory
-        </button>
-        <button onClick={() => setCurrentPage("reactor")} className={`${currentPage === "reactor" && "font-semibold bg-slate-100/5"} px-4 py-1 border-b border-white hover:bg-slate-100/10 active:bg-slate-100/20`}>
-          Reactor
         </button>
       </nav>
 
