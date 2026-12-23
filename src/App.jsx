@@ -4,7 +4,7 @@ import Roll from "./components/Roll";
 import Inventory from "./components/Inventory";
 import Reactor from "./components/Reactor";
 
-const AUTO_ROLL_INTERVAL_MS = 500;
+const ROLL_COOLDOWN_MS = 500;
 
 export default function App() {
   const engineRef = useRef(new Engine());
@@ -16,9 +16,29 @@ export default function App() {
   const [lastRollResult, setLastRollResult] = useState(null);
   const [currentPage, setCurrentPage] = useState("roll");
   const [isAutoRolling, setIsAutoRolling] = useState(false);
+  const [cooldownEndsAt, setCooldownEndsAt] = useState(0);
+  const lastRollTimeRef = useRef(0);
+  const cooldownTimeoutRef = useRef(null);
   const rollSfx = useRef(new Audio("/sfxs/roll.mp3"));
 
+  useEffect(() => {
+    return () => {
+      if (cooldownTimeoutRef.current) clearTimeout(cooldownTimeoutRef.current);
+    };
+  }, []);
+
   const handleRoll = useCallback(() => {
+    const now = Date.now();
+    if (now - lastRollTimeRef.current < ROLL_COOLDOWN_MS) return false;
+
+    lastRollTimeRef.current = now;
+    setCooldownEndsAt(now + ROLL_COOLDOWN_MS);
+
+    if (cooldownTimeoutRef.current) clearTimeout(cooldownTimeoutRef.current);
+    cooldownTimeoutRef.current = setTimeout(() => {
+      setCooldownEndsAt(0);
+      cooldownTimeoutRef.current = null;
+    }, ROLL_COOLDOWN_MS);
 
     // Play roll sfx
     rollSfx.current.currentTime = 0;
@@ -32,18 +52,25 @@ export default function App() {
       inventory: { ...engineRef.current.stats.inventory }
     });
     setLastRollResult(result);
-
+    return true;
   }, []);
 
-  // Keep auto-rolling across pages while enabled
+  // Keep auto-rolling across pages while enabled, synced to the shared cooldown
   useEffect(() => {
     if (!isAutoRolling) return;
 
-    const intervalId = setInterval(() => {
-      handleRoll();
-    }, AUTO_ROLL_INTERVAL_MS);
+    let timeoutId;
+    const scheduleNext = () => {
+      const remaining = Math.max(1, lastRollTimeRef.current + ROLL_COOLDOWN_MS - Date.now());
+      timeoutId = setTimeout(() => {
+        handleRoll();
+        scheduleNext();
+      }, remaining);
+    };
 
-    return () => clearInterval(intervalId);
+    scheduleNext();
+
+    return () => clearTimeout(timeoutId);
   }, [isAutoRolling, handleRoll]);
 
   function toggleAutoRoll() {
@@ -93,6 +120,8 @@ export default function App() {
             rolls={stats.rolls}
             isAutoRolling={isAutoRolling}
             toggleAutoRoll={toggleAutoRoll}
+            cooldownEndsAt={cooldownEndsAt}
+            cooldownDuration={ROLL_COOLDOWN_MS}
           />
         )}
         {currentPage === "inventory" && <Inventory inventory={stats.inventory} />}

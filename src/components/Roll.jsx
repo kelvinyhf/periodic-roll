@@ -1,4 +1,24 @@
-export default function Roll({ handleRoll, lastRollResult, rolls, isAutoRolling, toggleAutoRoll }) {
+import { useRef, useLayoutEffect } from "react";
+
+export default function Roll({
+  handleRoll,
+  lastRollResult,
+  rolls,
+  isAutoRolling,
+  toggleAutoRoll,
+  cooldownEndsAt,
+  cooldownDuration
+}) {
+  const isCoolingDown = cooldownEndsAt > 0;
+  const barRef = useRef(null);
+
+  useLayoutEffect(() => {
+    if (!isCoolingDown || !barRef.current) return;
+    const remaining = Math.max(0, cooldownEndsAt - Date.now());
+    const elapsed = Math.max(0, cooldownDuration - remaining);
+    barRef.current.style.animationDelay = `-${elapsed}ms`;
+  }, [isCoolingDown, cooldownEndsAt, cooldownDuration]);
+
   return (
     <section className="w-full max-w-6xl mx-auto flex-1 flex flex-col justify-between items-center">
       <div className="w-full flex flex-col items-start gap-2">
@@ -14,9 +34,23 @@ export default function Roll({ handleRoll, lastRollResult, rolls, isAutoRolling,
       <div className="w-full flex gap-3">
         <button
           onClick={handleRoll}
-          className="flex-1 px-3 sm:px-4 py-2 text-base sm:text-lg font-medium border border-white hover:bg-slate-100/15 active:bg-slate-100/30 cursor-pointer"
+          disabled={isCoolingDown}
+          className={`relative overflow-hidden flex-1 px-3 sm:px-4 py-2 text-base sm:text-lg font-medium border border-white ${
+            isCoolingDown
+              ? "opacity-80 cursor-not-allowed"
+              : "hover:bg-slate-100/15 active:bg-slate-100/30 cursor-pointer"
+          }`}
         >
-          Roll
+          {isCoolingDown && (
+            <span
+              ref={barRef}
+              key={cooldownEndsAt}
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-slate-100/25 origin-left animate-roll-cooldown"
+              style={{ animationDuration: `${cooldownDuration}ms` }}
+            />
+          )}
+          <span className="relative z-10">Roll</span>
         </button>
         <button
           onClick={toggleAutoRoll}

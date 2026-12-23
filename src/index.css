@@ -40,3 +40,19 @@
 .animate-roll-shift {
   animation: rollShift 0.2s ease-out forwards;
 }
+
+/* Roll Cooldown Progress Bar */
+@keyframes rollCooldown {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+.animate-roll-cooldown {
+  animation-name: rollCooldown;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
