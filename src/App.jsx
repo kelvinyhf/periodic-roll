@@ -19,7 +19,6 @@ export default function App() {
   const [cooldownEndsAt, setCooldownEndsAt] = useState(0);
   const lastRollTimeRef = useRef(0);
   const cooldownTimeoutRef = useRef(null);
-  const rollSfx = useRef(new Audio("/sfxs/roll.mp3"));
 
   useEffect(() => {
     return () => {
@@ -39,10 +38,6 @@ export default function App() {
       setCooldownEndsAt(0);
       cooldownTimeoutRef.current = null;
     }, ROLL_COOLDOWN_MS);
-
-    // Play roll sfx
-    rollSfx.current.currentTime = 0;
-    rollSfx.current.play().catch(() => {});
 
     // Roll once, set and display the result
     const result = engineRef.current.roll();
