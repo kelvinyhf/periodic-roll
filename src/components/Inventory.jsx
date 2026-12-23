@@ -1,5 +1,13 @@
 import ELEMENTS from "../database";
 
+const TIER_BORDER_CLASSES = {
+  1: "border-white",
+  2: "border-sky-400",
+  3: "border-amber-400",
+  4: "border-violet-300",
+  5: "border-[#dc143c]"
+};
+
 export default function Inventory({ inventory }) {
   const sortedEntries = Object.entries(inventory)
     .filter(([symbol]) => Boolean(ELEMENTS[symbol]))
@@ -30,8 +38,9 @@ export default function Inventory({ inventory }) {
       <ul className="w-full flex-1 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 content-start">
         {sortedEntries.map(([symbol, count]) => {
           const elementData = ELEMENTS[symbol];
+          const borderClass = TIER_BORDER_CLASSES[elementData.tier] || "border-white";
           return (
-            <li key={symbol} className="w-full border border-white px-4 py-3 flex flex-col justify-between gap-2">
+            <li key={symbol} className={`w-full border ${borderClass} px-4 py-3 flex flex-col justify-between gap-2`}>
               <div className="flex justify-between items-start gap-2">
                 <span className="font-semibold">{ elementData.name } ({ symbol })</span>
                 <span className="shrink-0">x{ count }</span>
